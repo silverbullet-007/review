@@ -1,0 +1,7 @@
+arxiv
+requests
+tenacity
+pandas
+openai
+# streamlit (optional for app)
+# streamlit

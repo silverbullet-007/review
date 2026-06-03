@@ -1,0 +1,35 @@
+name: Weekly Survey Update
+
+on:
+  schedule:
+    - cron: '0 0 * * 1'   # 每周一 00:00 UTC
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+      - name: Install dependencies
+        run: pip install arxiv pandas openai tenacity
+      - name: Fetch new papers
+        run: python fetch_arxiv.py
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      - name: Generate cards (only for new papers)
+        run: python generate_cards.py
+      - name: Cluster analysis (full refresh)
+        run: python cluster_analysis.py
+      - name: Generate weekly digest
+        run: python weekly_survey_generator.py
+      - name: Commit and push results
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add papers_raw.json paper_cards.jsonl taxonomy.md comparison_table.csv trends_and_gaps.md weekly_digest.md
+          git commit -m "Weekly survey update" || exit 0
+          git push
